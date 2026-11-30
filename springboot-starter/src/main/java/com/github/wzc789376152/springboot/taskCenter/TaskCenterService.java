@@ -28,6 +28,7 @@ import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.redisson.api.RBucket;
+import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
@@ -204,7 +205,7 @@ public class TaskCenterService implements ITaskCenterService {
 
         // 创建两个线程池：任务执行和任务进度更新
         ExecutorService taskExecutor = createExecutorService(16, 32, 100000, "taskCenterItem-handle-");
-        ExecutorService progressExecutor = createExecutorService(1, 1, 100, "taskCenterUpdate-handle-");
+//        ExecutorService progressExecutor = createExecutorService(1, 1, 100, "taskCenterUpdate-handle-");
 
         // Excel 相关变量
         boolean isExcelGenerated = false;
@@ -264,7 +265,7 @@ public class TaskCenterService implements ITaskCenterService {
                         }
                         // 异步更新进度（任务项完成占总进度的一半）
                         final int progress = 50;
-                        progressExecutor.submit(() -> updateTaskProgress(taskId, progress));
+                        updateTaskProgress(taskId, progress);
                     }
                 }
             } else {
@@ -313,7 +314,7 @@ public class TaskCenterService implements ITaskCenterService {
                     }
                     // 异步更新进度（任务项完成占总进度的一半）
                     final int progress = completedTasks * 90 / totalTasks;
-                    progressExecutor.submit(() -> updateTaskProgress(taskId, progress));
+                    updateTaskProgress(taskId, progress);
                 }
             }
 
@@ -334,7 +335,7 @@ public class TaskCenterService implements ITaskCenterService {
         } finally {
             // 优雅关闭线程池和释放锁
             taskExecutor.shutdown();
-            progressExecutor.shutdown();
+//            progressExecutor.shutdown();
             lockBucket.delete();
 
             // 确保 ExcelWriter 和输出流被正确关闭
